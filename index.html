@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EditorialCard Studio — 4:5 Print-Grade Card Generator</title>
+<style>
+  :root {
+    --bg: #F2EDE4;
+    --panel: #FAF7F1;
+    --ink: #151412;
+    --muted: #68635A;
+    --line: #D4CCC0;
+    --line-strong: #151412;
+    --accent: #9E2A2B;
+    --accent-hover: #7E1E1F;
+    --ok: #1E6B4B;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, "Times New Roman", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 24px;
+    background: var(--panel);
+    border-bottom: 2px solid var(--line-strong);
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 2px 7px;
+  }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    padding: 7px 12px;
+    border: 1.5px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--ink); color: var(--panel); }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FAF7F1;
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.subtle { border-color: var(--line); color: var(--muted); }
+  .btn.subtle:hover { border-color: var(--ink); color: var(--ink); background: transparent; }
+  .btn.active { background: var(--ink); color: var(--panel); }
+
+  /* Workspace Grid */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 450px minmax(0, 1fr);
+    min-height: 0;
+  }
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  /* Left Inspector */
+  .sidebar {
+    background: var(--panel);
+    border-right: 1.5px solid var(--line-strong);
+    overflow-y: auto;
+    padding: 20px 22px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .section {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .section:first-child { border-top: none; padding-top: 0; }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .pill {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 6px;
+    border: 1.25px solid var(--line);
+    background: #FFFDF9;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.14s;
+  }
+  .pill:hover { border-color: var(--ink); }
+  .pill.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #FAF7F1;
+  }
+  .theme-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border: 1px solid rgba(0,0,0,0.28);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .field label span.hint {
+    color: var(--accent);
+    font-size: 10px;
+  }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.25px solid var(--line);
+    background: #FFFDF9;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    outline: none;
+    transition: border-color 0.14s;
+  }
+  input:focus, textarea:focus { border-color: var(--ink); }
+  textarea { resize: vertical; min-height: 60px; }
+
+  /* Dynamic List Rows */
+  .list-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .list-item {
+    border: 1px solid var(--line);
+    background: #FFFDF9;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .list-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .mini-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .inline-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .inline-bar {
+    display: grid;
+    grid-template-columns: 70px 1fr 68px 54px;
+    gap: 6px;
+  }
+
+  /* Right Stage */
+  .stage-wrap {
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(rgba(21,20,18,0.08) 1px, transparent 0),
+      var(--bg);
+    background-size: 20px 20px;
+    min-height: 0;
+  }
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(242, 237, 228, 0.92);
+    flex-wrap: wrap;
+  }
+  .stage-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .stage-meta strong { color: var(--ink); }
+  .stage-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .canvas-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 26px 24px;
+    overflow: auto;
+  }
+  .canvas-frame {
+    position: relative;
+    border: 1px solid rgba(21, 20, 18, 0.22);
+    box-shadow: 0 18px 46px rgba(21, 20, 18, 0.14);
+    background: #F5F0E6;
+    line-height: 0;
+  }
+  #previewCanvas {
+    width: min(520px, calc(100vw - 64px));
+    max-height: calc(100vh - 175px);
+    height: auto;
+    aspect-ratio: 4 / 5;
+    display: block;
+  }
+  @media (min-width: 981px) {
+    #previewCanvas {
+      width: min(500px, calc((100vh - 170px) * 0.8));
+    }
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ink);
+    color: #FAF7F1;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 16px;
+    border-left: 4px solid var(--accent);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 4px 0;
+  }
+  .toggle-row input { width: auto; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-title">EditorialCard Studio</div>
+    <span class="brand-badge">4:5 PRINT ENGINE</span>
+    <span class="brand-sub" data-i18n="tagline">100% Pure Frontend · Zero Watermark · 2160×2700 PNG</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn subtle" id="btnLang" type="button">EN / 中文</button>
+    <button class="btn subtle" id="btnExportJson" type="button" data-i18n="exportJson">Export JSON</button>
+    <button class="btn subtle" id="btnImportJson" type="button" data-i18n="importJson">Import JSON</button>
+    <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" />
+  </div>
+</header>
+
+<main class="workspace">
+  <aside class="sidebar">
+    <!-- Presets -->
+    <div class="section">
+      <div class="section-head">
+        <span class="section-title" data-i18n="presetLabel">01 · QUICK PRESETS</span>
+      </div>
+      <div class="pill-group" id="presetGroup">
+        <button class="pill active" data-preset="pitfall" type="button" data-i18n="pPitfall">Agent 避坑</button>
+        <button class="pill" data-preset="ledger" type="button" data-i18n="pLedger">成本对照</button>
+        <button class="pill" data-preset="checklist" type="button" data-i18n="pChecklist">上线清单</button>
+      </div>
+    </div>
+
+    <!-- Layout & Theme -->
+    <div class="section">
+      <div class="section-head">
+        <span class="section-title" data-i18n="layoutLabel">02 · PRINT LAYOUT</span>
+      </div>
+      <div class="pill-group" id="layoutGroup">
+        <button class="pill active" data-layout="contrast" type="button" data-i18n="lContrast">Myth / Truth</button>
+        <button class="pill" data-layout="cover" type="button" data-i18n="lCover">Cover Ledger</button>
+        <button class="pill" data-layout="checklist" type="button" data-i18n="lChecklist">Checklist</button>
+      </div>
+
+      <div class="section-head" style="margin-top:6px;">
+        <span class="section-title" data-i18n="themeLabel">03 · ARCHIVAL INK PALETTE</span>
+      </div>
+      <div class="pill-group" id="themeGroup">
+        <button class="pill theme-pill active" data-theme="ft" type="button">
+          <span class="swatch" style="background:#F5F0E6;box-shadow:inset 5px 0 0 #9E2A2B;"></span>
+          <span>FT Paper</span>
+        </button>
+        <button class="pill theme-pill" data-theme="stripe" type="button">
+          <span class="swatch" style="background:#F7F7F4;box-shadow:inset 5px 0 0 #1D4ED8;"></span>
+          <span>Stripe Press</span>
+        </button>
+        <button class="pill theme-pill" data-theme="darkroom" type="button">
+          <span class="swatch" style="background:#141413;box-shadow:inset 5px 0 0 #D95D39;"></span>
+          <span>Darkroom</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Core Typography -->
+    <div class="section">
+      <div class="section-head">
+        <span class="section-title" data-i18n="headerLabel">04 · HEADER & HEADLINE</span>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label data-i18n="kickerLeft">Top-Left Kicker</label>
+          <input type="text" id="inKickerLeft" />
+        </div>
+        <div class="field">
+          <label data-i18n="kickerRight">Top-Right Plate</label>
+          <input type="text" id="inKickerRight" />
+        </div>
+      </div>
+      <div class="field">
+        <label><span data-i18n="headline">Headline</span><span class="hint" data-i18n="hlHint">Wrap [words] to highlight</span></label>
+        <textarea id="inTitle" rows="2"></textarea>
+      </div>
+      <div class="field" id="wrapSubtitle">
+        <label data-i18n="subtitle">Subtitle / Deck</label>
+        <textarea id="inSubtitle" rows="2"></textarea>
+      </div>
+    </div>
+
+    <!-- Dynamic Body Fields -->
+    <div class="section" id="dynamicSection">
+      <div class="section-head">
+        <span class="section-title" id="dynamicTitle">05 · CARD BODY</span>
+        <button class="mini-btn" id="btnAddItem" type="button">+ Add Row</button>
+      </div>
+      <div id="dynamicContainer" class="list-stack"></div>
+    </div>
+
+    <!-- Footer & Signature -->
+    <div class="section">
+      <div class="section-head">
+        <span class="section-title" data-i18n="footerLabel">06 · FOOTER & SIGNATURE</span>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label data-i18n="footerTag">Footer Tag</label>
+          <input type="text" id="inFooterTag" />
+        </div>
+        <div class="field">
+          <label data-i18n="plateRight">Author Plate</label>
+          <input type="text" id="inPlate" />
+        </div>
+      </div>
+      <div class="field">
+        <label data-i18n="footerText">Footer Takeaway</label>
+        <input type="text" id="inFooterText" />
+      </div>
+      <label class="toggle-row">
+        <span data-i18n="grainToggle">Archival Paper Grain & Hatching</span>
+        <input type="checkbox" id="chkGrain" checked />
+      </label>
+    </div>
+  </aside>
+
+  <section class="stage-wrap">
+    <div class="stage-bar">
+      <div class="stage-meta">
+        <span>RATIO <strong>4:5</strong></span>
+        <span>EXPORT <strong>2160 × 2700 px</strong></span>
+        <span id="statusText">READY · LOCAL CANVAS</span>
+      </div>
+      <div class="stage-actions">
+        <button class="btn" id="btnCopyPng" type="button" data-i18n="copyPng">Copy PNG</button>
+        <button class="btn primary" id="btnDownloadPng" type="button" data-i18n="downloadPng">Export 2x PNG</button>
+      </div>
+    </div>
+    <div class="canvas-stage">
+      <div class="canvas-frame">
+        <canvas id="previewCanvas" width="2160" height="2700"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const W = 2160;
+  const H = 2700;
+
+  const THEMES = {
+    ft: {
+      name: 'FT Paper',
+      bg: '#F5F0E6',
+      surface: '#EDE6D8',
+      ink: '#151412',
+      muted: '#5E594F',
+      faint: '#9A9386',
+      rule: '#C9C0B1',
+      accent: '#9E2A2B',
+      accentSoft: 'rgba(158, 42, 43, 0.10)',
+      hatch: 'rgba(21, 20, 18, 0.22)',
+      grainDark: 'rgba(21, 20, 18, 0.032)',
+      grainLight: 'rgba(158, 42, 43, 0.020)'
+    },
+    stripe: {
+      name: 'Stripe Press',
+      bg: '#F7F7F4',
+      surface: '#ECECE6',
+      ink: '#111318',
+      muted: '#525866',
+      faint: '#8D93A0',
+      rule: '#CFD3DC',
+      accent: '#1D4ED8',
+      accentSoft: 'rgba(29, 78, 216, 0.09)',
+      hatch: 'rgba(17, 19, 24, 0.18)',
+      grainDark: 'rgba(17, 19, 24, 0.025)',
+      grainLight: 'rgba(29, 78, 216, 0.018)'
+    },
+    darkroom: {
+      name: 'Darkroom',
+      bg: '#141413',
+      surface: '#1F1E1C',
+      ink: '#F2EDE3',
+      muted: '#B5AEA0',
+      faint: '#7D776C',
+      rule: '#35332E',
+      accent: '#E06641',
+      accentSoft: 'rgba(224, 102, 65, 0.14)',
+      hatch: 'rgba(242, 237, 227, 0.20)',
+      grainDark: 'rgba(255, 255, 255, 0.030)',
+      grainLight: 'rgba(224, 102, 65, 0.025)'
+    }
+  };
+
+  const I18N = {
+    zh: {
+      tagline: '纯前端零后端 · 无水印 · 导出 2160×2700 纸媒高分 PNG',
+      exportJson: '导出配置',
+      importJson: '导入配置',
+      presetLabel: '01 · 爆款模板快选',
+      pPitfall: 'Agent 避坑',
+      pLedger: '成本对照',
+      pChecklist: '上线清单',
+      layoutLabel: '02 · 纸媒版式骨架',
+      lContrast: '错觉 / 真相',
+      lCover: '封面账本',
+      lChecklist: '终验清单',
+      themeLabel: '03 · 印刷油墨配色',
+      headerLabel: '04 · 页眉与主标题',
+      kickerLeft: '左上角标',
+      kickerRight: '右上角标',
+      headline: '大标题',
+      hlHint: '用 [关键词] 触发油墨高亮',
+      subtitle: '副标题 / 导语',
+      footerLabel: '06 · 底栏与作者落款',
+      footerTag: '底栏标签',
+      plateRight: '右下角署名',
+      footerText: '底部一句话收口',
+      grainToggle: '开启道林纸纤维颗粒与版画斜线',
+      copyPng: '复制图片',
+      downloadPng: '导出 2x 高清 PNG',
+      mythTag: '✕ 常见错觉',
+      truthTag: '● 生产真相',
+      fixKicker: 'STEAL THIS FIX · 可直接抄走的确定性改法',
+      savedToast: '已导出 2160×2700 高清 PNG',
+      copiedToast: 'PNG 已复制到剪贴板',
+      copyFailToast: '当前环境不支持剪贴板写图，请直接点击导出 PNG'
+    },
+    en: {
+      tagline: '100% Pure Frontend · Zero Watermark · 2160×2700 PNG',
+      exportJson: 'Export JSON',
+      importJson: 'Import JSON',
+      presetLabel: '01 · QUICK PRESETS',
+      pPitfall: 'Agent Pitfall',
+      pLedger: 'Cost Ledger',
+      pChecklist: 'Ship Checklist',
+      layoutLabel: '02 · PRINT LAYOUT',
+      lContrast: 'Myth / Truth',
+      lCover: 'Cover Ledger',
+      lChecklist: 'Checklist',
+      themeLabel: '03 · ARCHIVAL INK PALETTE',
+      headerLabel: '04 · HEADER & HEADLINE',
+      kickerLeft: 'Top-Left Kicker',
+      kickerRight: 'Top-Right Plate',
+      headline: 'Headline',
+      hlHint: 'Wrap [words] to accent',
+      subtitle: 'Subtitle / Deck',
+      footerLabel: '06 · FOOTER & SIGNATURE',
+      footerTag: 'Footer Tag',
+      plateRight: 'Author Plate',
+      footerText: 'Footer Takeaway',
+      grainToggle: 'Archival Paper Grain & Hatching',
+      copyPng: 'Copy PNG',
+      downloadPng: 'Export 2x PNG',
+      mythTag: '✕ COMMON MYTH',
+      truthTag: '● PRODUCTION REALITY',
+      fixKicker: 'STEAL THIS FIX · DETERMINISTIC GUARDRAIL',
+      savedToast: 'Exported 2160×2700 Retina PNG',
+      copiedToast: 'Copied PNG to clipboard',
+      copyFailToast: 'Clipboard write unavailable — use Export 2x PNG'
+    }
+  };
+
+  const PRESETS = {
+    zh: {
+      pitfall: {
+        layout: 'contrast',
+        kickerLeft: 'ENGINEERING FIELD NOTES · 01 / 04',
+        kickerRight: 'MULTI-AGENT OPS',
+        title: '让 AI 审查 AI，只会按 [3 倍速度] 签字放行废品。',
+        subtitle: '',
+        myth: '再加一个 Reviewer Agent 盯着干活的 Agent，互相挑错两轮就能保质量。',
+        truth: '两个大模型互审等于两个外包互相签收发票：礼貌夸两句就过关，算力翻三倍，偷懒照样漏放。',
+        vizCaption: 'SHIPPED DELIVERABLE COST · 单件合格品真实算力消耗',
+        bars: [
+          { tag: 'OLD', label: 'LLM 互审 + 自由返工', stat: '3.2× Token', pct: 92, accent: false },
+          { tag: 'FIX', label: '确定性门禁 Exit 0 / Exit 2', stat: '1.0× Token', pct: 34, accent: true }
+        ],
+        fix: '砍掉 AI 互审，把边界条件写成 50 行离线退出码脚本：合规返回 0 放行，越线直接返回 2 锁死发布权限，不接受模型求情。',
+        footerTag: '建议收藏',
+        footerText: '提示词决定上限，退出码才管得住下限。',
+        plate: '@YOURHANDLE · PRINT DECK'
+      },
+      ledger: {
+        layout: 'cover',
+        kickerLeft: 'SOLO BUILDER LEDGER · ISSUE 02',
+        kickerRight: 'UNIT ECONOMICS',
+        title: '单次调用 $0.05，为何交付一件合格品烧掉 [$1.42]？',
+        subtitle: '大多数人只算 API 账面单价，却漏算了串联重试、上下文膨胀与人工擦屁股的隐形返工税。',
+        vizCaption: 'NOMINAL VS TRUE COST · 真实交付账本对照',
+        headers: ['成本项', 'Prompt 裸跑', '确定性门禁'],
+        rows: [
+          ['单次 API 账面价', '$0.05 / 次', '$0.05 / 次'],
+          ['返工与上下文膨胀', '+$0.62 (4.1轮)', '+$0.09 (1.2轮)'],
+          ['人工排错与兜底', '+$0.75 (15m)', '+$0.12 (2m)'],
+          ['单件合格品真实价', '$1.42 / 件', '$0.26 / 件']
+        ],
+        indexLabel: '降低 70% 隐形返工税的三道硬阀',
+        toc: [
+          { num: '01', text: '发前离线静态校验（Exit 2 硬拦截）' },
+          { num: '02', text: '单轮串行调用硬预算 + 熔断冷却锁' },
+          { num: '03', text: '策划 / 执行 / 终审三段轻会话物理隔离' },
+          { num: '04', text: '按「合格品综合成本」而非单次价考核' }
+        ],
+        footerTag: '实操账本',
+        footerText: '算不清合格品综合账，自动化跑得越快亏得越狠。',
+        plate: '@YOURHANDLE · PRINT DECK'
+      },
+      checklist: {
+        layout: 'checklist',
+        kickerLeft: 'PRE-FLIGHT PROTOCOL · V1.0',
+        kickerRight: 'SHIP CHECKLIST',
+        title: '多 Agent 上线前，必须焊死的 [5 条硬门禁]。',
+        subtitle: '不需要复杂编排框架，用纯静态校验脚本把 90% 的静默事故拦在发出去之前。',
+        items: [
+          { num: '01', head: '产物契约校验', detail: '交付前核验文件路径、非空字节、SHA-256 与必填字段，缺一项直接报 Exit 2。' },
+          { num: '02', head: '敏感词与外链静态拦截', detail: '离线正则扫描密钥、私密标识、禁词与主帖外链，绝不靠模型自觉遵守。' },
+          { num: '03', head: '单轮调用硬预算', detail: '单次执行上限锁死在 6 次写动作内，防死循环脚本半夜把额度或账号刷爆。' },
+          { num: '04', head: '全局冷却熔断锁', detail: '任一节点触发 429 或异常警告，共享锁文件立即熔断全线冷却 180 分钟。' },
+          { num: '05', head: '审校会话物理隔离', detail: '生成草稿的上下文禁止担任终审，交接只传文件路径、改法与验收标准。' }
+        ],
+        footerTag: '拿走即用',
+        footerText: '收藏这张卡片，发下一个 Agent 流水线前逐条打钩。',
+        plate: '@YOURHANDLE · PRINT DECK'
+      }
+    },
+    en: {
+      pitfall: {
+        layout: 'contrast',
+        kickerLeft: 'ENGINEERING FIELD NOTES · 01 / 04',
+        kickerRight: 'MULTI-AGENT OPS',
+        title: 'LLM-judging-LLM just burns [3x tokens] approving garbage.',
+        subtitle: '',
+        myth: 'Add a second Reviewer Agent to inspect the Worker Agent and catch errors automatically.',
+        truth: 'Two LLMs reviewing each other act like two contractors signing each other’s invoices—polite approval, 3x token burn, silent shortcuts.',
+        vizCaption: 'TOKEN BURN PER SHIPPED DELIVERABLE · NORMALIZED',
+        bars: [
+          { tag: 'OLD', label: 'LLM-to-LLM Review Loop', stat: '3.2× Spend', pct: 92, accent: false },
+          { tag: 'FIX', label: 'Deterministic Exit 0 / 2 Gate', stat: '1.0× Spend', pct: 34, accent: true }
+        ],
+        fix: 'Replace reviewer prompts with a 50-line offline CLI gate: Exit 0 ships, Exit 2 hard-locks publish permission. Zero persuasion, zero retries.',
+        footerTag: 'BOOKMARK',
+        footerText: 'Prompts set the ceiling. Exit codes enforce the floor.',
+        plate: '@YOURHANDLE · PRINT DECK'
+      },
+      ledger: {
+        layout: 'cover',
+        kickerLeft: 'SOLO BUILDER LEDGER · ISSUE 02',
+        kickerRight: 'UNIT ECONOMICS',
+        title: 'Why a $0.05 API call costs [$1.42] per shipped output.',
+        subtitle: 'Most teams price AI by nominal token quotes and ignore retry loops, context bloat, and human cleanup minutes.',
+        vizCaption: 'NOMINAL VS TRUE COST · COST PER SHIPPED UNIT',
+        headers: ['Cost Layer', 'Prompt-Only', 'Exit-Code Gate'],
+        rows: [
+          ['Nominal Single Pass', '$0.05 / run', '$0.05 / run'],
+          ['Retries & Context Bloat', '+$0.62 (4.1x)', '+$0.09 (1.2x)'],
+          ['Human Cleanup Time', '+$0.75 (15m)', '+$0.12 (2m)'],
+          ['True Shipped Cost', '$1.42 / unit', '$0.26 / unit']
+        ],
+        indexLabel: 'THREE DETERMINISTIC VALVES THAT CUT REWORK BY 70%',
+        toc: [
+          { num: '01', text: 'Offline static linter returning Exit 0 or Exit 2' },
+          { num: '02', text: 'Per-run op budget cap + shared cooldown lock' },
+          { num: '03', text: 'Isolated sessions for plan, build, and audit' },
+          { num: '04', text: 'Track Cost-Per-Shipped, not nominal API price' }
+        ],
+        footerTag: 'UNIT LEDGER',
+        footerText: 'Fast automation without a quality floor only scales rework.',
+        plate: '@YOURHANDLE · PRINT DECK'
+      },
+      checklist: {
+        layout: 'checklist',
+        kickerLeft: 'PRE-FLIGHT PROTOCOL · V1.0',
+        kickerRight: 'SHIP CHECKLIST',
+        title: '[5 Hard Gates] to Bolt Onto Any Multi-Agent Stack.',
+        subtitle: 'Skip heavy orchestration frameworks. Five offline checks block 90% of silent agent failures before publish.',
+        items: [
+          { num: '01', head: 'Output Contract Check', detail: 'Verify file existence, non-empty size, SHA-256, and required fields before marking DONE.' },
+          { num: '02', head: 'Static Leak & Policy Linter', detail: 'Block leaked keys, PII patterns, banned clichés, and main-post URLs offline via regex.' },
+          { num: '03', head: 'Per-Run Call Budget Cap', detail: 'Hard-cap serial write actions at 6 ops/run so runaway loops never drain quota overnight.' },
+          { num: '04', head: 'Global Circuit Breaker', detail: 'One 429 or platform warning trips a shared 180-minute lockfile read by every worker.' },
+          { num: '05', head: 'Isolated Audit Session', detail: 'Never let the generator thread audit itself—pass only paths, diffs, and pass criteria.' }
+        ],
+        footerTag: 'SAVE THIS',
+        footerText: 'Bookmark and verify all five before shipping your next agent workflow.',
+        plate: '@YOURHANDLE · PRINT DECK'
+      }
+    }
+  };
+
+  let lang = 'zh';
+  let themeKey = 'ft';
+  let activePreset = 'pitfall';
+  let state = structuredClone(PRESETS.zh.pitfall);
+  let showGrain = true;
+
+  // Offscreen grain tile generated once per theme
+  const grainCache = {};
+  function getGrainPattern(ctx, theme) {
+    if (grainCache[theme.name]) return grainCache[theme.name];
+    const tile = document.createElement('canvas');
+    tile.width = 240;
+    tile.height = 240;
+    const g = tile.getContext('2d');
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 650; i++) {
+      const x = Math.floor(rand() * 240);
+      const y = Math.floor(rand() * 240);
+      const sz = rand() > 0.7 ? 2 : 1;
+      g.fillStyle = rand() > 0.35 ? theme.grainDark : theme.grainLight;
+      g.fillRect(x, y, sz, sz);
+    }
+    const pat = ctx.createPattern(tile, 'repeat');
+    grainCache[theme.name] = pat;
+    return pat;
+  }
+
+  function makeHatchPattern(ctx, strokeColor) {
+    const tile = document.createElement('canvas');
+    tile.width = 20;
+    tile.height = 20;
+    const g = tile.getContext('2d');
+    g.strokeStyle = strokeColor;
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(-4, 20); g.lineTo(20, -4);
+    g.moveTo(0, 24); g.lineTo(24, 0);
+    g.stroke();
+    return ctx.createPattern(tile, 'repeat');
+  }
+
+  // Parse [highlight] segments
+  function parseSegments(text) {
+    const segs = [];
+    const re = /\[([^\]]+)\]/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) segs.push({ text: text.slice(last, m.index), hl: false });
+      segs.push({ text: m[1], hl: true });
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) segs.push({ text: text.slice(last), hl: false });
+    return segs;
+  }
+
+  // Tokenize mixed CJK + Latin text for crisp wrapping
+  function tokenizeMixed(str) {
+    const tokens = [];
+    let buf = '';
+    for (const ch of str) {
+      if (ch === '\n') {
+        if (buf) { tokens.push(buf); buf = ''; }
+        tokens.push('\n');
+      } else if (/[\u2E80-\u9FFF\uF900-\uFAFF\u3000-\u303F\uFF00-\uFFEF]/.test(ch)) {
+        if (buf) { tokens.push(buf); buf = ''; }
+        tokens.push(ch);
+      } else if (ch === ' ') {
+        if (buf) { tokens.push(buf); buf = ''; }
+        tokens.push(' ');
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf) tokens.push(buf);
+    return tokens;
+  }
+
+  function drawRichWrapped(ctx, text, x, y, maxW, lineH, font, baseColor, hlColor, maxLines = 10) {
+    ctx.font = font;
+    ctx.textBaseline = 'top';
+    const segs = parseSegments(text || '');
+    const tokens = [];
+    for (const s of segs) {
+      for (const tk of tokenizeMixed(s.text)) {
+        tokens.push({ text: tk, hl: s.hl });
+      }
+    }
+    const lines = [];
+    let cur = [];
+    let curW = 0;
+    for (const tk of tokens) {
+      if (tk.text === '\n') {
+        lines.push(cur);
+        cur = [];
+        curW = 0;
+        continue;
+      }
+      if (cur.length === 0 && tk.text === ' ') continue;
+      const w = ctx.measureText(tk.text).width;
+      if (cur.length > 0 && curW + w > maxW) {
+        lines.push(cur);
+        cur = tk.text === ' ' ? [] : [tk];
+        curW = tk.text === ' ' ? 0 : w;
+      } else {
+        cur.push(tk);
+        curW += w;
+      }
+    }
+    if (cur.length > 0) lines.push(cur);
+
+    const used = lines.slice(0, maxLines);
+    used.forEach((line, idx) => {
+      let cx = x;
+      const ly = y + idx * lineH;
+      for (const tk of line) {
+        ctx.fillStyle = tk.hl ? hlColor : baseColor;
+        ctx.fillText(tk.text, cx, ly);
+        cx += ctx.measureText(tk.text).width;
+      }
+    });
+    return y + used.length * lineH;
+  }
+
+  function drawPlainWrapped(ctx, text, x, y, maxW, lineH, font, color, maxLines = 8) {
+    return drawRichWrapped(ctx, (text || '').replace(/[\[\]]/g, ''), x, y, maxW, lineH, font, color, color, maxLines);
+  }
+
+  function drawCard() {
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const t = THEMES[themeKey];
+    const padX = 132;
+    const innerW = W - padX * 2;
+    const topY = 112;
+    const footerY = H - 178;
+
+    // 1. Background
+    ctx.fillStyle = t.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Archival paper grain
+    if (showGrain) {
+      ctx.fillStyle = getGrainPattern(ctx, t);
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 3. Top editorial hairline & kickers
+    ctx.fillStyle = t.ink;
+    ctx.fillRect(padX, topY, innerW, 5);
+
+    ctx.font = '600 32px "SF Mono", Menlo, Consolas, monospace';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = t.muted;
+    ctx.fillText((state.kickerLeft || '').toUpperCase(), padX, topY + 28);
+
+    const kr = (state.kickerRight || '').toUpperCase();
+    const krW = ctx.measureText(kr).width;
+    ctx.fillStyle = t.accent;
+    ctx.fillText(kr, W - padX - krW, topY + 28);
+
+    // 4. Body by layout
+    let cursorY = topY + 128;
+    const serifFont = '700 104px "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif';
+    const subFont = '400 40px "PingFang SC", "Hiragino Sans GB", -apple-system, sans-serif';
+    const bodyFont = '400 42px "PingFang SC", "Hiragino Sans GB", -apple-system, sans-serif';
+    const boldBodyFont = '600 44px "PingFang SC", "Hiragino Sans GB", -apple-system, sans-serif';
+    const monoCap = '700 28px "SF Mono", Menlo, Consolas, monospace';
+
+    if (state.layout === 'contrast') {
+      cursorY = drawRichWrapped(ctx, state.title, padX, cursorY, innerW, 134, serifFont, t.ink, t.accent, 3);
+      cursorY += 44;
+
+      // Hairline
+      ctx.fillStyle = t.rule;
+      ctx.fillRect(padX, cursorY, innerW, 2);
+      cursorY += 54;
+
+      // Myth block
+      ctx.font = monoCap;
+      ctx.fillStyle = t.muted;
+      ctx.fillText(I18N[lang].mythTag, padX, cursorY);
+      cursorY += 48;
+      cursorY = drawPlainWrapped(ctx, state.myth || '', padX, cursorY, innerW, 62, bodyFont, t.muted, 3);
+      cursorY += 54;
+
+      // Truth block with left accent bar
+      const truthTop = cursorY;
+      ctx.font = monoCap;
+      ctx.fillStyle = t.accent;
+      ctx.fillText(I18N[lang].truthTag, padX + 34, cursorY);
+      cursorY += 48;
+      cursorY = drawPlainWrapped(ctx, state.truth || '', padX + 34, cursorY, innerW - 34, 66, boldBodyFont, t.ink, 4);
+      ctx.fillStyle = t.accent;
+      ctx.fillRect(padX, truthTop + 4, 8, Math.max(110, cursorY - truthTop - 12));
+      cursorY += 66;
+
+      // Scale bars visual
+      if (state.bars && state.bars.length) {
+        ctx.fillStyle = t.rule;
+        ctx.fillRect(padX, cursorY, innerW, 2);
+        cursorY += 40;
+        ctx.font = '600 26px "SF Mono", Menlo, Consolas, monospace';
+        ctx.fillStyle = t.muted;
+        ctx.fillText((state.vizCaption || '').toUpperCase(), padX, cursorY);
+        cursorY += 54;
+
+        const hatchPat = showGrain ? makeHatchPattern(ctx, t.hatch) : t.muted;
+        for (const bar of state.bars.slice(0, 3)) {
+          // Meta row
+          ctx.font = '700 28px "SF Mono", Menlo, Consolas, monospace';
+          ctx.fillStyle = bar.accent ? t.accent : t.muted;
+          ctx.fillText(bar.tag || '', padX, cursorY);
+
+          ctx.font = '600 34px "PingFang SC", -apple-system, sans-serif';
+          ctx.fillStyle = t.ink;
+          ctx.fillText(bar.label || '', padX + 124, cursorY - 3);
+
+          ctx.font = '700 32px "SF Mono", Menlo, Consolas, monospace';
+          ctx.fillStyle = bar.accent ? t.accent : t.ink;
+          const sw = ctx.measureText(bar.stat || '').width;
+          ctx.fillText(bar.stat || '', W - padX - sw, cursorY - 2);
+          cursorY += 50;
+
+          // Track
+          const trackH = 44;
+          ctx.fillStyle = t.surface;
+          ctx.fillRect(padX, cursorY, innerW, trackH);
+          ctx.strokeStyle = t.rule;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(padX, cursorY, innerW, trackH);
+
+          const pct = Math.max(6, Math.min(100, Number(bar.pct) || 20));
+          const fillW = Math.round(innerW * pct / 100);
+          ctx.fillStyle = bar.accent ? t.accent : hatchPat;
+          ctx.fillRect(padX, cursorY, fillW, trackH);
+          ctx.strokeStyle = bar.accent ? t.accent : t.ink;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(padX, cursorY, fillW, trackH);
+
+          cursorY += trackH + 42;
+        }
+      }
+
+      // Steal This Fix box anchored nicely above footer with generous padding
+      const boxY = Math.max(cursorY + 36, footerY - 390);
+      const boxH = Math.max(300, footerY - boxY - 48);
+      ctx.fillStyle = t.accentSoft;
+      ctx.fillRect(padX, boxY, innerW, boxH);
+      ctx.fillStyle = t.accent;
+      ctx.fillRect(padX, boxY, innerW, 7);
+
+      ctx.font = '700 26px "SF Mono", Menlo, Consolas, monospace';
+      ctx.fillStyle = t.accent;
+      ctx.fillText(I18N[lang].fixKicker, padX + 42, boxY + 38);
+      drawPlainWrapped(ctx, state.fix || '', padX + 42, boxY + 90, innerW - 84, 60, '500 38px "PingFang SC", -apple-system, sans-serif', t.ink, 4);
+
+    } else if (state.layout === 'cover') {
+      cursorY = drawRichWrapped(ctx, state.title, padX, cursorY, innerW, 134, serifFont, t.ink, t.accent, 3);
+      cursorY += 32;
+      if (state.subtitle) {
+        cursorY = drawPlainWrapped(ctx, state.subtitle, padX, cursorY, innerW, 60, subFont, t.muted, 3);
+      }
+      cursorY += 46;
+      ctx.fillStyle = t.ink;
+      ctx.fillRect(padX, cursorY, innerW, 3);
+      cursorY += 46;
+
+      // Ledger Table
+      ctx.font = '700 26px "SF Mono", Menlo, Consolas, monospace';
+      ctx.fillStyle = t.muted;
+      ctx.fillText((state.vizCaption || '').toUpperCase(), padX, cursorY);
+      cursorY += 54;
+
+      const cols = [0, 0.39, 0.70];
+      const headers = state.headers || ['Item', 'Old', 'New'];
+      ctx.font = '700 28px "SF Mono", "PingFang SC", monospace';
+      ctx.fillStyle = t.muted;
+      headers.forEach((h, i) => {
+        ctx.fillText(h, padX + innerW * cols[i], cursorY);
+      });
+      cursorY += 46;
+      ctx.fillStyle = t.ink;
+      ctx.fillRect(padX, cursorY, innerW, 3);
+      cursorY += 26;
+
+      const rows = state.rows || [];
+      rows.forEach((row, idx) => {
+        const isLast = idx === rows.length - 1;
+        if (isLast) {
+          ctx.fillStyle = t.accentSoft;
+          ctx.fillRect(padX - 18, cursorY - 18, innerW + 36, 98);
+        }
+        ctx.font = isLast
+          ? '700 38px "PingFang SC", -apple-system, sans-serif'
+          : '500 36px "PingFang SC", -apple-system, sans-serif';
+        ctx.fillStyle = t.ink;
+        ctx.fillText(String(row[0] || '').slice(0, 18), padX, cursorY + 4);
+
+        ctx.font = isLast
+          ? '700 38px "SF Mono", "PingFang SC", monospace'
+          : '400 36px "SF Mono", "PingFang SC", monospace';
+        ctx.fillStyle = isLast ? t.accent : t.muted;
+        ctx.fillText(String(row[1] || '').slice(0, 16), padX + innerW * cols[1], cursorY + 4);
+
+        ctx.font = '700 38px "SF Mono", "PingFang SC", monospace';
+        ctx.fillStyle = t.ink;
+        ctx.fillText(String(row[2] || '').slice(0, 16), padX + innerW * cols[2], cursorY + 4);
+
+        cursorY += 108;
+        if (!isLast) {
+          ctx.fillStyle = t.rule;
+          ctx.fillRect(padX, cursorY - 22, innerW, 1.5);
+        }
+      });
+
+      // Bottom TOC index (balanced vertical rhythm)
+      const tocY = Math.max(cursorY + 72, footerY - 470);
+      ctx.fillStyle = t.ink;
+      ctx.fillRect(padX, tocY, innerW, 3);
+      ctx.font = '700 28px "SF Mono", "PingFang SC", monospace';
+      ctx.fillStyle = t.accent;
+      ctx.fillText((state.indexLabel || '').toUpperCase(), padX, tocY + 42);
+
+      const tocItems = state.toc || [];
+      const colW = (innerW - 64) / 2;
+      tocItems.slice(0, 4).forEach((it, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const ix = padX + col * (colW + 64);
+        const iy = tocY + 124 + row * 144;
+        ctx.font = '700 34px "SF Mono", monospace';
+        ctx.fillStyle = t.accent;
+        ctx.fillText(it.num || `0${idx + 1}`, ix, iy);
+        drawPlainWrapped(ctx, it.text || '', ix + 72, iy - 4, colW - 72, 50, '500 35px "PingFang SC", sans-serif', t.ink, 2);
+      });
+
+    } else if (state.layout === 'checklist') {
+      cursorY = drawRichWrapped(ctx, state.title, padX, cursorY, innerW, 130, serifFont, t.ink, t.accent, 3);
+      cursorY += 28;
+      if (state.subtitle) {
+        cursorY = drawPlainWrapped(ctx, state.subtitle, padX, cursorY, innerW, 58, subFont, t.muted, 2);
+      }
+      cursorY += 42;
+      ctx.fillStyle = t.ink;
+      ctx.fillRect(padX, cursorY, innerW, 3);
+      cursorY += 54;
+
+      const items = state.items || [];
+      const availH = footerY - cursorY - 40;
+      const stepH = Math.min(278, Math.floor(availH / Math.max(1, items.length)));
+
+      items.slice(0, 5).forEach((it, idx) => {
+        const iy = cursorY + idx * stepH;
+        // Checkbox square
+        ctx.strokeStyle = t.ink;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(padX, iy + 8, 42, 42);
+        // Subtle checkmark accent in first box
+        if (idx === 0) {
+          ctx.fillStyle = t.accent;
+          ctx.fillRect(padX + 10, iy + 18, 22, 22);
+        }
+
+        ctx.font = '700 32px "SF Mono", monospace';
+        ctx.fillStyle = t.accent;
+        ctx.fillText(it.num || `0${idx + 1}`, padX + 70, iy + 8);
+
+        ctx.font = '700 42px "PingFang SC", -apple-system, sans-serif';
+        ctx.fillStyle = t.ink;
+        ctx.fillText(it.head || '', padX + 150, iy + 2);
+
+        drawPlainWrapped(ctx, it.detail || '', padX + 150, iy + 62, innerW - 150, 52, '400 35px "PingFang SC", sans-serif', t.muted, 3);
+
+        if (idx < items.length - 1) {
+          ctx.fillStyle = t.rule;
+          ctx.fillRect(padX, iy + stepH - 28, innerW, 1.5);
+        }
+      });
+    }
+
+    // 5. Footer bar
+    ctx.fillStyle = t.ink;
+    ctx.fillRect(padX, footerY, innerW, 3);
+
+    const fTextY = footerY + 36;
+    ctx.font = '700 34px "PingFang SC", "SF Mono", sans-serif';
+    ctx.fillStyle = t.accent;
+    const fTag = state.footerTag || '';
+    ctx.fillText(fTag, padX, fTextY);
+    const fTagW = fTag ? ctx.measureText(fTag).width + 24 : 0;
+
+    ctx.font = '500 34px "PingFang SC", -apple-system, sans-serif';
+    ctx.fillStyle = t.ink;
+    ctx.fillText((state.footerText || '').slice(0, 44), padX + fTagW, fTextY);
+
+    ctx.font = '600 26px "SF Mono", Menlo, monospace';
+    ctx.fillStyle = t.faint;
+    const pl = (state.plate || '').toUpperCase();
+    const plW = ctx.measureText(pl).width;
+    ctx.fillText(pl, W - padX - plW, fTextY + 6);
+  }
+
+  // UI Sync
+  function applyI18n() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (I18N[lang][k]) el.textContent = I18N[lang][k];
+    });
+  }
+
+  function buildDynamicForm() {
+    const container = document.getElementById('dynamicContainer');
+    const titleEl = document.getElementById('dynamicTitle');
+    const addBtn = document.getElementById('btnAddItem');
+    const subWrap = document.getElementById('wrapSubtitle');
+    container.innerHTML = '';
+
+    if (state.layout === 'contrast') {
+      subWrap.style.display = 'none';
+      titleEl.textContent = lang === 'zh' ? '05 · 错觉对照与改法' : '05 · MYTH, TRUTH & FIX';
+      addBtn.style.display = 'inline-block';
+      addBtn.textContent = lang === 'zh' ? '+ 新增数据条' : '+ Add Bar';
+
+      container.appendChild(makeTextAreaField(lang === 'zh' ? '常见错觉 (Myth)' : 'Common Myth', state.myth, v => { state.myth = v; drawCard(); }));
+      container.appendChild(makeTextAreaField(lang === 'zh' ? '生产真相 (Truth)' : 'Production Reality', state.truth, v => { state.truth = v; drawCard(); }));
+      container.appendChild(makeInputField(lang === 'zh' ? '图表标题' : 'Chart Caption', state.vizCaption, v => { state.vizCaption = v; drawCard(); }));
+
+      (state.bars || []).forEach((b, idx) => {
+        const box = document.createElement('div');
+        box.className = 'list-item';
+        box.innerHTML = `<div class="list-item-top"><span>BAR 0${idx + 1}</span><button class="mini-btn" type="button">×</button></div>`;
+        box.querySelector('button').onclick = () => { state.bars.splice(idx, 1); buildDynamicForm(); drawCard(); };
+        const row = document.createElement('div');
+        row.className = 'inline-bar';
+        const iTag = mkIn(b.tag, 'Tag', v => { b.tag = v; drawCard(); });
+        const iLab = mkIn(b.label, 'Label', v => { b.label = v; drawCard(); });
+        const iStat = mkIn(b.stat, 'Stat', v => { b.stat = v; drawCard(); });
+        const iPct = mkNum(b.pct, v => { b.pct = Number(v); drawCard(); });
+        row.append(iTag, iLab, iStat, iPct);
+        box.appendChild(row);
+        container.appendChild(box);
+      });
+
+      container.appendChild(makeTextAreaField(lang === 'zh' ? '可直接抄走的改法 (Fix)' : 'Steal This Fix', state.fix, v => { state.fix = v; drawCard(); }));
+
+    } else if (state.layout === 'cover') {
+      subWrap.style.display = 'flex';
+      titleEl.textContent = lang === 'zh' ? '05 · 账本对照表与目录' : '05 · LEDGER TABLE & INDEX';
+      addBtn.style.display = 'inline-block';
+      addBtn.textContent = lang === 'zh' ? '+ 新增对照行' : '+ Add Row';
+
+      container.appendChild(makeInputField(lang === 'zh' ? '表格标题' : 'Table Caption', state.vizCaption, v => { state.vizCaption = v; drawCard(); }));
+
+      const hdrBox = document.createElement('div');
+      hdrBox.className = 'list-item';
+      hdrBox.innerHTML = `<div class="list-item-top"><span>HEADERS</span></div>`;
+      const hRow = document.createElement('div');
+      hRow.className = 'inline-3';
+      state.headers = state.headers || ['Item', 'Old', 'New'];
+      state.headers.forEach((h, i) => hRow.appendChild(mkIn(h, `Col ${i+1}`, v => { state.headers[i] = v; drawCard(); })));
+      hdrBox.appendChild(hRow);
+      container.appendChild(hdrBox);
+
+      (state.rows || []).forEach((r, idx) => {
+        const box = document.createElement('div');
+        box.className = 'list-item';
+        box.innerHTML = `<div class="list-item-top"><span>ROW 0${idx + 1}</span><button class="mini-btn" type="button">×</button></div>`;
+        box.querySelector('button').onclick = () => { state.rows.splice(idx, 1); buildDynamicForm(); drawCard(); };
+        const rr = document.createElement('div');
+        rr.className = 'inline-3';
+        [0, 1, 2].forEach(ci => rr.appendChild(mkIn(r[ci] || '', `C${ci+1}`, v => { r[ci] = v; drawCard(); })));
+        box.appendChild(rr);
+        container.appendChild(box);
+      });
+
+      container.appendChild(makeInputField(lang === 'zh' ? '底部目录小标' : 'Bottom Index Label', state.indexLabel, v => { state.indexLabel = v; drawCard(); }));
+      (state.toc || []).forEach((it, idx) => {
+        const box = document.createElement('div');
+        box.className = 'list-item';
+        box.appendChild(mkIn(it.text, `0${idx+1}`, v => { it.text = v; drawCard(); }));
+        container.appendChild(box);
+      });
+
+    } else if (state.layout === 'checklist') {
+      subWrap.style.display = 'flex';
+      titleEl.textContent = lang === 'zh' ? '05 · 核对清单条目' : '05 · CHECKLIST ITEMS';
+      addBtn.style.display = 'inline-block';
+      addBtn.textContent = lang === 'zh' ? '+ 新增条目' : '+ Add Item';
+
+      (state.items || []).forEach((it, idx) => {
+        const box = document.createElement('div');
+        box.className = 'list-item';
+        box.innerHTML = `<div class="list-item-top"><span>ITEM 0${idx + 1}</span><button class="mini-btn" type="button">×</button></div>`;
+        box.querySelector('button').onclick = () => { state.items.splice(idx, 1); buildDynamicForm(); drawCard(); };
+        box.appendChild(mkIn(it.head, 'Title', v => { it.head = v; drawCard(); }));
+        const ta = document.createElement('textarea');
+        ta.rows = 2;
+        ta.value = it.detail || '';
+        ta.oninput = e => { it.detail = e.target.value; drawCard(); };
+        box.appendChild(ta);
+        container.appendChild(box);
+      });
+    }
+  }
+
+  function mkIn(val, ph, onChange) {
+    const i = document.createElement('input');
+    i.type = 'text';
+    i.value = val || '';
+    i.placeholder = ph;
+    i.oninput = e => onChange(e.target.value);
+    return i;
+  }
+  function mkNum(val, onChange) {
+    const i = document.createElement('input');
+    i.type = 'number';
+    i.min = 5; i.max = 100;
+    i.value = val ?? 50;
+    i.oninput = e => onChange(e.target.value);
+    return i;
+  }
+  function makeInputField(label, val, onChange) {
+    const f = document.createElement('div');
+    f.className = 'field';
+    const l = document.createElement('label'); l.textContent = label;
+    f.append(l, mkIn(val, '', onChange));
+    return f;
+  }
+  function makeTextAreaField(label, val, onChange) {
+    const f = document.createElement('div');
+    f.className = 'field';
+    const l = document.createElement('label'); l.textContent = label;
+    const t = document.createElement('textarea'); t.rows = 2; t.value = val || '';
+    t.oninput = e => onChange(e.target.value);
+    f.append(l, t);
+    return f;
+  }
+
+  function syncInputsFromState() {
+    document.getElementById('inKickerLeft').value = state.kickerLeft || '';
+    document.getElementById('inKickerRight').value = state.kickerRight || '';
+    document.getElementById('inTitle').value = state.title || '';
+    document.getElementById('inSubtitle').value = state.subtitle || '';
+    document.getElementById('inFooterTag').value = state.footerTag || '';
+    document.getElementById('inFooterText').value = state.footerText || '';
+    document.getElementById('inPlate').value = state.plate || '';
+
+    document.querySelectorAll('#layoutGroup .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.layout === state.layout);
+    });
+    buildDynamicForm();
+    drawCard();
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // Event bindings
+  document.getElementById('inKickerLeft').oninput = e => { state.kickerLeft = e.target.value; drawCard(); };
+  document.getElementById('inKickerRight').oninput = e => { state.kickerRight = e.target.value; drawCard(); };
+  document.getElementById('inTitle').oninput = e => { state.title = e.target.value; drawCard(); };
+  document.getElementById('inSubtitle').oninput = e => { state.subtitle = e.target.value; drawCard(); };
+  document.getElementById('inFooterTag').oninput = e => { state.footerTag = e.target.value; drawCard(); };
+  document.getElementById('inFooterText').oninput = e => { state.footerText = e.target.value; drawCard(); };
+  document.getElementById('inPlate').oninput = e => { state.plate = e.target.value; drawCard(); };
+  document.getElementById('chkGrain').onchange = e => { showGrain = e.target.checked; drawCard(); };
+
+  document.getElementById('presetGroup').onclick = e => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    activePreset = btn.dataset.preset;
+    document.querySelectorAll('#presetGroup .pill').forEach(p => p.classList.toggle('active', p === btn));
+    state = structuredClone(PRESETS[lang][activePreset]);
+    syncInputsFromState();
+  };
+
+  document.getElementById('layoutGroup').onclick = e => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    const nextLayout = btn.dataset.layout;
+    if (nextLayout === state.layout) return;
+    // Populate defaults from matching preset if missing
+    const fallbackKey = nextLayout === 'contrast' ? 'pitfall' : nextLayout === 'cover' ? 'ledger' : 'checklist';
+    const fb = structuredClone(PRESETS[lang][fallbackKey]);
+    state = { ...fb, kickerLeft: state.kickerLeft, kickerRight: state.kickerRight, title: state.title, footerTag: state.footerTag, footerText: state.footerText, plate: state.plate, layout: nextLayout };
+    syncInputsFromState();
+  };
+
+  document.getElementById('themeGroup').onclick = e => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    themeKey = btn.dataset.theme;
+    document.querySelectorAll('#themeGroup .pill').forEach(p => p.classList.toggle('active', p === btn));
+    drawCard();
+  };
+
+  document.getElementById('btnLang').onclick = () => {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    state = structuredClone(PRESETS[lang][activePreset]);
+    applyI18n();
+    syncInputsFromState();
+  };
+
+  document.getElementById('btnAddItem').onclick = () => {
+    if (state.layout === 'contrast') {
+      state.bars = state.bars || [];
+      if (state.bars.length < 3) state.bars.push({ tag: 'NEW', label: 'Metric', stat: '1.5×', pct: 55, accent: false });
+    } else if (state.layout === 'cover') {
+      state.rows = state.rows || [];
+      if (state.rows.length < 5) state.rows.push(['New Item', '$0.20', '$0.08']);
+    } else if (state.layout === 'checklist') {
+      state.items = state.items || [];
+      if (state.items.length < 5) {
+        const n = `0${state.items.length + 1}`;
+        state.items.push({ num: n, head: 'New Gate Check', detail: 'Describe the deterministic check rule.' });
+      }
+    }
+    buildDynamicForm();
+    drawCard();
+  };
+
+  document.getElementById('btnDownloadPng').onclick = () => {
+    const canvas = document.getElementById('previewCanvas');
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `editorial-card-${state.layout}-${themeKey}-2160x2700.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(I18N[lang].savedToast);
+    }, 'image/png');
+  };
+
+  document.getElementById('btnCopyPng').onclick = async () => {
+    const canvas = document.getElementById('previewCanvas');
+    try {
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      showToast(I18N[lang].copiedToast);
+    } catch {
+      showToast(I18N[lang].copyFailToast);
+    }
+  };
+
+  document.getElementById('btnExportJson').onclick = () => {
+    const payload = JSON.stringify({ lang, themeKey, state }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `editorial-card-${state.layout}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  document.getElementById('btnImportJson').onclick = () => document.getElementById('jsonFileInput').click();
+  document.getElementById('jsonFileInput').onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.lang) lang = data.lang;
+      if (data.themeKey && THEMES[data.themeKey]) themeKey = data.themeKey;
+      if (data.state) state = data.state;
+      applyI18n();
+      document.querySelectorAll('#themeGroup .pill').forEach(p => p.classList.toggle('active', p.dataset.theme === themeKey));
+      syncInputsFromState();
+      showToast('JSON Loaded');
+    } catch {
+      showToast('Invalid JSON');
+    }
+  };
+
+  // Init
+  applyI18n();
+  syncInputsFromState();
+})();
+</script>
+</body>
+</html>
